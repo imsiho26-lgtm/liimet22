@@ -58,15 +58,11 @@ async function fetchStationGroups(stationName, key, limit) {
   const url = `${SEOUL_API_BASE}/${key}/json/realtimeStationArrival/0/${limit}/${encodeURIComponent(stationName)}`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
-  const started = Date.now();
-  let stage = "init";
   try {
-    stage = "fetch";
     const res = await fetch(url, {
       signal: controller.signal,
       headers: { Accept: "application/json" },
     });
-    stage = "body";
     const text = await res.text();
     let data;
     try {
@@ -82,10 +78,6 @@ async function fetchStationGroups(stationName, key, limit) {
       throw new Error((errorInfo && errorInfo.message) || `서울 API 오류 ${code}`);
     }
     return groupArrivals(data && data.realtimeArrivalList);
-  } catch (err) {
-    err.stage = stage;
-    err.elapsedMs = Date.now() - started;
-    throw err;
   } finally {
     clearTimeout(timer);
   }
@@ -118,7 +110,7 @@ module.exports = async function handler(req, res) {
         const groups = await fetchStationGroups(cleanStationName(station), key, limit);
         return [station, groups];
       } catch (err) {
-        errors[station] = `${err && err.stage ? err.stage + " " : ""}${err && err.elapsedMs ? err.elapsedMs + "ms " : ""}${String(err && err.message ? err.message : err)}`.slice(0, 200);
+        errors[station] = String(err && err.message ? err.message : err).slice(0, 200);
         return [station, null];
       }
     })
