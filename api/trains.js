@@ -103,12 +103,14 @@ module.exports = async function handler(req, res) {
   }
 
   const { key, limit } = getConfig();
+  const errors = {};
   const results = await Promise.all(
     stations.map(async (station) => {
       try {
         const groups = await fetchStationGroups(cleanStationName(station), key, limit);
         return [station, groups];
-      } catch (e) {
+      } catch (err) {
+        errors[station] = String(err && err.message ? err.message : err).slice(0, 200);
         return [station, null];
       }
     })
@@ -119,5 +121,7 @@ module.exports = async function handler(req, res) {
     if (groups) trains[station] = groups;
   }
 
-  return res.status(200).json({ ok: true, trains });
+  const body = { ok: true, trains };
+  if (Object.keys(errors).length) body.errors = errors;
+  return res.status(200).json(body);
 };
