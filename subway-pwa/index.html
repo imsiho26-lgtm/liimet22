@@ -9,6 +9,16 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <script>
+    // /subway-pwa 처럼 끝에 슬래시가 없는 주소로 열려도 매니페스트·아이콘·서비스워커가 이 폴더를 기준으로 동작하게 합니다.
+    if (!location.pathname.endsWith("/")) {
+      const dir = location.pathname + "/";
+      const manifestLink = document.querySelector('link[rel="manifest"]');
+      const iconLink = document.querySelector('link[rel="icon"]');
+      if (manifestLink) manifestLink.href = dir + "manifest.webmanifest";
+      if (iconLink) iconLink.href = dir + "icon.svg";
+    }
+  </script>
   <style>
     :root {
       --ground: #F6F7F9;
@@ -1654,7 +1664,8 @@
   <script>
     if ("serviceWorker" in navigator) {
       window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(() => {});
+        const dir = location.pathname.endsWith("/") ? location.pathname : location.pathname + "/";
+        navigator.serviceWorker.register(dir + "sw.js").catch(() => {});
       });
     }
   </script>
